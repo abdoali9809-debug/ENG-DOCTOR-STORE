@@ -4,134 +4,92 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#10101c">
-  <meta name="description" content="ENG._.DOCTOR - منصة تطبيقات وبرامج Android مجانية">
-  <title>ENG._.DOCTOR | تطبيقات وبرامج</title>
+  <meta name="description" content="ENG._.DOCTOR - منصة تطبيقات وأدوات Android مجانية.">
+  <meta name="theme-color" content="#101827">
+  <title>ENG._.DOCTOR | تطبيقات Android</title>
   <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
 
   <header class="header">
-    <a href="index.html" class="logo">
-      <span class="logo-icon">&lt;/&gt;</span>
-      <span>ENG._.DOCTOR</span>
-    </a>
+    <div class="container header-content">
+      <a href="#" class="logo">ENG<span>._.</span>DOCTOR</a>
 
-    <nav class="nav">
-      <a href="#home">الرئيسية</a>
-      <a href="#apps">التطبيقات</a>
-      <a href="#contact">تواصل معنا</a>
-    </nav>
+      <nav class="nav">
+        <a href="#home">الرئيسية</a>
+        <a href="#apps">التطبيقات</a>
+        <a href="#about">عن المنصة</a>
+        <a href="#contact">تواصل معنا</a>
+      </nav>
 
-    <div class="header-actions">
-      <button id="themeToggle" aria-label="تغيير المظهر">☀️</button>
-      <button id="menuToggle" aria-label="القائمة">☰</button>
+      <div class="header-actions">
+        <button id="themeToggle" aria-label="تغيير المظهر">☀️</button>
+        <button id="menuToggle" aria-label="القائمة">☰</button>
+      </div>
     </div>
   </header>
 
   <main>
-
     <section class="hero" id="home">
-      <div class="hero-content">
-        <span class="tag">WELCOME TO ENG._.DOCTOR</span>
-        <h1>عالمك الرقمي<br><span>يبدأ من هنا</span></h1>
-        <p>
-          اكتشف وحمّل أفضل التطبيقات والبرامج
-          التي نصنعها لك مجاناً.
-        </p>
-        <a href="#apps" class="main-btn">اكتشف التطبيقات ←</a>
-      </div>
-
-      <div class="hero-art">
-        <div class="code-symbol">&lt;/&gt;</div>
-        <div class="hero-circle">ED</div>
-        <span class="floating-icon">✦</span>
+      <div class="container">
+        <p>WELCOME TO ENG._.DOCTOR</p>
+        <h1>اكتشف تطبيقاتك<br>في مكان واحد</h1>
+        <p>منصة لتحميل تطبيقات Android والأدوات الرقمية.</p>
+        <a href="#apps" class="download-btn">استكشف التطبيقات</a>
       </div>
     </section>
 
-    <section class="search-section">
-      <h2>ابحث عن تطبيقك</h2>
+    <section class="container apps-section" id="apps">
+      <div class="section-heading">
+        <h2>التطبيقات</h2>
+        <p>اكتشف أحدث التطبيقات المتاحة على المنصة</p>
+      </div>
+
       <div class="search-box">
-        <span>⌕</span>
         <input
           type="search"
           id="searchInput"
-          placeholder="ابحث باسم التطبيق أو البرنامج..."
+          placeholder="ابحث عن تطبيق..."
+          aria-label="ابحث عن تطبيق"
         >
-        <button id="clearSearch" aria-label="مسح البحث">✕</button>
+        <button id="clearSearch">مسح</button>
       </div>
-    </section>
 
-    <section class="categories">
-      <h2>التصنيفات</h2>
-      <div class="category-list">
+      <div class="categories">
         <button class="category active" data-category="all">الكل</button>
         <button class="category" data-category="tools">أدوات</button>
         <button class="category" data-category="education">تعليم</button>
         <button class="category" data-category="games">ألعاب</button>
         <button class="category" data-category="other">أخرى</button>
       </div>
-    </section>
 
-    <section class="apps-section" id="apps">
-      <div class="section-heading">
-        <div>
-          <span class="tag">OUR APPLICATIONS</span>
-          <h2>تطبيقاتنا</h2>
-        </div>
-        <span id="appCount">0 تطبيق</span>
-      </div>
+      <p>عدد التطبيقات: <span id="appCount">0</span></p>
 
       <div class="apps-grid" id="appsGrid">
-        <div class="empty-state">
-          <div>⌘</div>
-          <h3>قريباً ستجد تطبيقاتنا هنا</h3>
-          <p>نعمل على تجهيز أول مجموعة من تطبيقات ENG._.DOCTOR.</p>
-        </div>
+        <p>جاري تحميل التطبيقات...</p>
       </div>
     </section>
 
-    <section class="features">
-      <div class="feature">
-        <span>↓</span>
-        <h3>تحميل مجاني</h3>
-        <p>تطبيقات مجانية للجميع.</p>
-      </div>
-      <div class="feature">
-        <span>✓</span>
-        <h3>ملفات موثوقة</h3>
-        <p>نهتم بجودة الملفات.</p>
-      </div>
-      <div class="feature">
-        <span>⌁</span>
-        <h3>سهولة الاستخدام</h3>
-        <p>تجربة بسيطة وسريعة.</p>
+    <section class="features" id="about">
+      <div class="container">
+        <h2>عن ENG._.DOCTOR</h2>
+        <p>منصة رقمية تهدف إلى توفير تطبيقات Android وأدوات مفيدة في مكان واحد.</p>
       </div>
     </section>
 
-    <section class="contact" id="contact">
-      <span class="tag">GET IN TOUCH</span>
+    <section class="container contact-section" id="contact">
       <h2>تواصل معنا</h2>
-      <p>تابعنا عبر حساباتنا الرسمية.</p>
-
-      <div class="social-links">
-        <a href="#" aria-label="Facebook">Facebook</a>
-        <a href="#" aria-label="WhatsApp">WhatsApp</a>
-        <a href="#" aria-label="Instagram">Instagram</a>
-        <a href="#" aria-label="Telegram">Telegram</a>
-        <a href="#" aria-label="YouTube">YouTube</a>
-        <a href="mailto:">Email</a>
-      </div>
+      <p>قريباً ستجد هنا روابط التواصل الرسمية.</p>
     </section>
-
   </main>
 
   <footer class="footer">
-    <a href="#home" class="logo">ENG._.DOCTOR</a>
-    <p>نحو عالم أفضل من التكنولوجيا.</p>
-    <p>© 2026 ENG._.DOCTOR - جميع الحقوق محفوظة</p>
+    <div class="container">
+      <p>© 2026 ENG._.DOCTOR - جميع الحقوق محفوظة</p>
+    </div>
   </footer>
 
-  <script src="script.js"></script>
+  <script type="module" src="script.js"></script>
 </body>
 </html>
