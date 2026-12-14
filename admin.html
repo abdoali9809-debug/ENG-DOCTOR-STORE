@@ -4,30 +4,36 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101827">
   <title>ENG._.DOCTOR | لوحة الإدارة</title>
   <link rel="stylesheet" href="style.css">
+
   <style>
     .admin-container {
-      width: 90%;
+      width: 92%;
       max-width: 1000px;
-      margin: 45px auto;
+      margin: 35px auto;
     }
+
     .admin-box {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 20px;
-      padding: 25px;
-      margin-top: 25px;
+      padding: 24px;
+      margin: 22px 0;
     }
+
     .admin-form {
       display: grid;
       gap: 16px;
     }
+
     .admin-form label {
       display: grid;
-      gap: 7px;
+      gap: 8px;
       font-weight: bold;
     }
+
     .admin-form input,
     .admin-form textarea,
     .admin-form select {
@@ -37,11 +43,13 @@
       border: 1px solid var(--border);
       background: var(--card);
       color: var(--text);
+      box-sizing: border-box;
     }
+
     .admin-form textarea {
       min-height: 100px;
-      resize: vertical;
     }
+
     .admin-submit {
       border: none;
       background: var(--primary);
@@ -49,13 +57,38 @@
       padding: 14px;
       border-radius: 12px;
       font-weight: bold;
+      cursor: pointer;
     }
+
+    .admin-submit:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
     .admin-note {
       color: var(--muted);
       font-size: 13px;
     }
+
+    .admin-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    #adminContent[hidden],
+    #adminLogout[hidden],
+    #adminLogin[hidden] {
+      display: none !important;
+    }
+
+    .status-message {
+      margin: 12px 0;
+      color: var(--muted);
+    }
   </style>
 </head>
+
 <body>
 
 <header class="header">
@@ -64,62 +97,153 @@
 </header>
 
 <main class="admin-container">
+
   <span class="tag">ADMINISTRATION</span>
   <h1>لوحة التحكم</h1>
-  <p>إدارة تطبيقات ENG._.DOCTOR</p>
+  <p>إدارة منصة ENG._.DOCTOR</p>
 
-  <div class="admin-box">
-    <h2>إضافة تطبيق جديد</h2>
+  <!-- Login -->
+  <section class="admin-box">
+    <h2>دخول المدير</h2>
+    <p id="loginMessage">سجل الدخول للمتابعة.</p>
 
-    <form class="admin-form" id="appForm">
-
-      <label>
-        اسم التطبيق
-        <input type="text" id="appName" required>
-      </label>
-
-      <label>
-        وصف التطبيق
-        <textarea id="appDescription" required></textarea>
-      </label>
-
-      <label>
-        تصنيف التطبيق
-        <select id="appCategory">
-          <option value="tools">أدوات</option>
-          <option value="education">تعليم</option>
-          <option value="games">ألعاب</option>
-          <option value="other">أخرى</option>
-        </select>
-      </label>
-
-      <label>
-        رقم الإصدار
-        <input type="text" id="appVersion" placeholder="1.0.0" required>
-      </label>
-
-      <label>
-        أيقونة التطبيق
-        <input type="file" id="appIcon" accept="image/*" required>
-      </label>
-
-      <label>
-        ملف التطبيق APK
-        <input type="file" id="appFile" accept=".apk" required>
-      </label>
-
-      <button type="submit" class="admin-submit">
-        إضافة التطبيق
+    <div class="admin-actions">
+      <button id="adminLogin" class="admin-submit">
+        تسجيل الدخول باستخدام Google
       </button>
 
-      <p class="admin-note">
-        هذه واجهة إدخال أولية. لن يتم نشر الملفات للعامة قبل ربط
-        التخزين السحابي وقاعدة البيانات وتأمين صلاحيات الإدارة.
-      </p>
+      <button id="adminLogout" class="admin-submit" hidden>
+        تسجيل الخروج
+      </button>
+    </div>
+  </section>
 
-    </form>
+  <!-- Protected content -->
+  <div id="adminContent" hidden>
+
+    <section class="admin-box">
+      <h2>إضافة تطبيق جديد</h2>
+
+      <form class="admin-form" id="appForm">
+
+        <label>
+          اسم التطبيق
+          <input type="text" id="appName" required maxlength="80">
+        </label>
+
+        <label>
+          وصف التطبيق
+          <textarea id="appDescription" required maxlength="1000"></textarea>
+        </label>
+
+        <label>
+          التصنيف
+          <select id="appCategory">
+            <option value="tools">أدوات</option>
+            <option value="education">تعليم</option>
+            <option value="games">ألعاب</option>
+            <option value="other">أخرى</option>
+          </select>
+        </label>
+
+        <label>
+          رقم الإصدار
+          <input type="text" id="appVersion" placeholder="1.0.0" required>
+        </label>
+
+        <label>
+          رابط أيقونة التطبيق
+          <input type="url" id="appIconUrl" placeholder="https://..." required>
+        </label>
+
+        <label>
+          رابط تحميل APK
+          <input type="url" id="appDownloadUrl" placeholder="https://..." required>
+        </label>
+
+        <label>
+          كلمات البحث
+          <input type="text" id="appKeywords" placeholder="حاسبة، أدوات، تعليم">
+        </label>
+
+        <label>
+          حالة التطبيق
+          <select id="appStatus">
+            <option value="published">منشور</option>
+            <option value="draft">مسودة</option>
+          </select>
+        </label>
+
+        <button type="submit" class="admin-submit">
+          إضافة التطبيق
+        </button>
+
+        <p class="admin-note">
+          ارفع ملفاتك إلى مكان يوفر روابط مباشرة، ثم ضع الروابط هنا.
+          لا يتم رفع الملفات من هذه الصفحة.
+        </p>
+
+      </form>
+
+      <p id="appMessage" class="status-message"></p>
+    </section>
+
+    <section class="admin-box">
+      <h2>التطبيقات الموجودة</h2>
+      <button id="refreshApps" class="admin-submit">
+        تحديث القائمة
+      </button>
+      <div id="adminAppsList"></div>
+    </section>
+
+    <section class="admin-box">
+      <h2>بيانات التواصل</h2>
+
+      <form class="admin-form" id="contactForm">
+
+        <label>
+          رقم WhatsApp
+          <input type="tel" id="contactWhatsapp">
+        </label>
+
+        <label>
+          رابط Facebook
+          <input type="url" id="contactFacebook">
+        </label>
+
+        <label>
+          رابط Instagram
+          <input type="url" id="contactInstagram">
+        </label>
+
+        <label>
+          رابط Telegram
+          <input type="url" id="contactTelegram">
+        </label>
+
+        <label>
+          رابط YouTube
+          <input type="url" id="contactYoutube">
+        </label>
+
+        <label>
+          البريد الإلكتروني
+          <input type="email" id="contactEmail">
+        </label>
+
+        <button type="submit" class="admin-submit">
+          حفظ بيانات التواصل
+        </button>
+
+      </form>
+
+      <p id="contactMessage" class="status-message"></p>
+    </section>
+
   </div>
+
 </main>
+
 <script type="module" src="admin.js"></script>
 </body>
 </html>
