@@ -12,15 +12,11 @@ import {
 import {
   getFirestore,
   collection,
-  getDocs,
-  addDoc,
-  updateDoc,
-  deleteDoc,
-  doc
+  getDocs
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyD3XjIq66L5nASzGiLF6Q1I1XUnRJdiAn64",
+  apiKey: "AIzaSyD3XjIq66L5nASzGiLFQ6I1XUnRJdiAn64",
   authDomain: "eng-doctor-store.firebaseapp.com",
   projectId: "eng-doctor-store",
   storageBucket: "eng-doctor-store.firebasestorage.app",
@@ -29,18 +25,25 @@ const firebaseConfig = {
   measurementId: "G-LXZ12M6WF0"
 };
 
+const ADMIN_EMAIL = "abdulrahman.ali982009@gmail.com";
+
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const provider = new GoogleAuthProvider();
 
-console.log("ENG._.DOCTOR Admin connected");
+const loginButton = document.getElementById("adminLogin");
+const logoutButton = document.getElementById("adminLogout");
+const adminContent = document.getElementById("adminContent");
+const loginMessage = document.getElementById("loginMessage");
+
+if (adminContent) adminContent.hidden = true;
 
 async function login() {
   try {
     await signInWithPopup(auth, provider);
   } catch (error) {
-    alert("فشل تسجيل الدخول: " + error.message);
+    alert("تعذر تسجيل الدخول: " + error.message);
   }
 }
 
@@ -50,27 +53,41 @@ async function logout() {
 
 async function loadApps() {
   const snapshot = await getDocs(collection(db, "apps"));
-  console.log("Apps:", snapshot.size);
+  console.log("عدد التطبيقات:", snapshot.size);
 }
+
+loginButton?.addEventListener("click", login);
+logoutButton?.addEventListener("click", logout);
 
 onAuthStateChanged(auth, async (user) => {
   if (!user) {
-    console.log("لم يتم تسجيل الدخول");
+    if (adminContent) adminContent.hidden = true;
+    if (loginMessage) loginMessage.textContent = "سجل الدخول بحساب المدير للمتابعة.";
+    if (loginButton) loginButton.hidden = false;
+    if (logoutButton) logoutButton.hidden = true;
     return;
   }
 
   if (
-    user.email !== "abdulrahman.ali982009@gmail.com" ||
+    user.email !== ADMIN_EMAIL ||
     !user.emailVerified
   ) {
     await logout();
-    alert("هذا الحساب غير مصرح له بدخول لوحة التحكم");
+    alert("هذا الحساب غير مصرح له بدخول لوحة التحكم.");
     return;
   }
 
-  console.log("تم تسجيل دخول المدير:", user.email);
-  await loadApps();
-});
+  try {
+    await loadApps();
 
-window.adminLogin = login;
-window.adminLogout = logout;
+    if (adminContent) adminContent.hidden = false;
+    if (loginButton) loginButton.hidden = true;
+    if (logoutButton) logoutButton.hidden = false;
+    if (loginMessage) loginMessage.textContent = "تم تسجيل الدخول بنجاح.";
+  } catch (error) {
+    console.error(error);
+    if (loginMessage) {
+      loginMessage.textContent = "تعذر الاتصال بقاعدة البيانات.";
+    }
+  }
+});
