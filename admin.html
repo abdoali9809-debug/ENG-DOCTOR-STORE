@@ -1,1 +1,125 @@
-.
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ENG._.DOCTOR | لوحة الإدارة</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .admin-container {
+      width: 90%;
+      max-width: 1000px;
+      margin: 45px auto;
+    }
+    .admin-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 25px;
+      margin-top: 25px;
+    }
+    .admin-form {
+      display: grid;
+      gap: 16px;
+    }
+    .admin-form label {
+      display: grid;
+      gap: 7px;
+      font-weight: bold;
+    }
+    .admin-form input,
+    .admin-form textarea,
+    .admin-form select {
+      width: 100%;
+      padding: 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+    }
+    .admin-form textarea {
+      min-height: 100px;
+      resize: vertical;
+    }
+    .admin-submit {
+      border: none;
+      background: var(--primary);
+      color: white;
+      padding: 14px;
+      border-radius: 12px;
+      font-weight: bold;
+    }
+    .admin-note {
+      color: var(--muted);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+
+<header class="header">
+  <a href="index.html" class="logo">ENG._.DOCTOR</a>
+  <a href="index.html">عرض المتجر ←</a>
+</header>
+
+<main class="admin-container">
+  <span class="tag">ADMINISTRATION</span>
+  <h1>لوحة التحكم</h1>
+  <p>إدارة تطبيقات ENG._.DOCTOR</p>
+
+  <div class="admin-box">
+    <h2>إضافة تطبيق جديد</h2>
+
+    <form class="admin-form" id="appForm">
+
+      <label>
+        اسم التطبيق
+        <input type="text" id="appName" required>
+      </label>
+
+      <label>
+        وصف التطبيق
+        <textarea id="appDescription" required></textarea>
+      </label>
+
+      <label>
+        تصنيف التطبيق
+        <select id="appCategory">
+          <option value="tools">أدوات</option>
+          <option value="education">تعليم</option>
+          <option value="games">ألعاب</option>
+          <option value="other">أخرى</option>
+        </select>
+      </label>
+
+      <label>
+        رقم الإصدار
+        <input type="text" id="appVersion" placeholder="1.0.0" required>
+      </label>
+
+      <label>
+        أيقونة التطبيق
+        <input type="file" id="appIcon" accept="image/*" required>
+      </label>
+
+      <label>
+        ملف التطبيق APK
+        <input type="file" id="appFile" accept=".apk" required>
+      </label>
+
+      <button type="submit" class="admin-submit">
+        إضافة التطبيق
+      </button>
+
+      <p class="admin-note">
+        هذه واجهة إدخال أولية. لن يتم نشر الملفات للعامة قبل ربط
+        التخزين السحابي وقاعدة البيانات وتأمين صلاحيات الإدارة.
+      </p>
+
+    </form>
+  </div>
+</main>
+
+</body>
+</html>
