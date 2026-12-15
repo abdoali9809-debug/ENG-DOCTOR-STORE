@@ -20,6 +20,7 @@ import {
   doc,
   getDoc,
   setDoc,
+  updateDoc,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
@@ -36,15 +37,17 @@ const firebaseConfig = {
 
 const ADMIN_EMAIL = "abdulrahman.ali982009@gmail.com";
 
-// Initialize
+// Initialize Firebase
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
 const provider = new GoogleAuthProvider();
-provider.setCustomParameters({ prompt: "select_account" });
+provider.setCustomParameters({
+  prompt: "select_account"
+});
 
-// Elements
+// HTML Elements
 const $ = id => document.getElementById(id);
 
 const loginButton = $("adminLogin");
@@ -61,14 +64,44 @@ const contactForm = $("contactForm");
 const contactMessage = $("contactMessage");
 
 let currentUser = null;
+let editingAppId = null;
+let appsCache = [];
 
+// Messages
 function message(element, text) {
-  if (element) element.textContent = text;
+  if (element) {
+    element.textContent = text;
+  }
 }
 
 function showError(error) {
   console.error("ENG DOCTOR ERROR:", error);
-  return error.message || "حدث خطأ غير معروف.";
+
+  return error?.message || "حدث خطأ غير معروف.";
+}
+
+function setFormBusy(form, busy) {
+  const button = form?.querySelector('button[type="submit"]');
+
+  if (button) {
+    button.disabled = busy;
+  }
+}
+
+// URL Validation
+function validUrl(value) {
+  if (!value) return true;
+
+  try {
+    const url = new URL(value);
+
+    return (
+      url.protocol === "https:" ||
+      url.protocol === "http:"
+    );
+  } catch {
+    return false;
+  }
 }
 
 // Login
@@ -80,11 +113,12 @@ async function login() {
   try {
     await signInWithPopup(auth, provider);
   } catch (error) {
-    message(loginMessage, "فشل تسجيل الدخول: " + showError(error));
-  } finally {
-    if (loginButton && !currentUser) {
-      loginButton.disabled = false;
-    }
+    message(
+      loginMessage,
+      "فشل تسجيل الدخول: " + showError(error)
+    );
+
+    if (loginButton) loginButton.disabled = false;
   }
 }
 
@@ -92,10 +126,68 @@ async function login() {
 async function logout() {
   try {
     await signOut(auth);
-    message(loginMessage, "تم تسجيل الخروج.");
   } catch (error) {
-    message(loginMessage, "فشل تسجيل الخروج: " + showError(error));
+    message(
+      loginMessage,
+      "فشل تسجيل الخروج: " + showError(error)
+    );
   }
+}
+
+// App Form Mode
+function setAddMode() {
+  editingAppId = null;
+
+  appForm?.reset();
+
+  const title = $("appFormTitle");
+  const submit = appForm?.querySelector('button[type="submit"]');
+
+  if (title) title.textContent = "إضافة تطبيق جديد";
+  if (submit) submit.textContent = "إضافة التطبيق";
+
+  const cancel = $("cancelEditApp");
+
+  if (cancel) cancel.remove();
+}
+
+function setEditMode(item) {
+  editingAppId = item.id;
+
+  $("appName").value = item.name || "";
+  $("appDescription").value = item.description || "";
+  $("appCategory").value = item.category || "other";
+  $("appVersion").value = item.version || "";
+  $("appIconUrl").value = item.iconUrl || "";
+  $("appDownloadUrl").value = item.downloadUrl || "";
+  $("appKeywords").value = item.keywords || "";
+  $("appStatus").value = item.status || "draft";
+
+  const title = $("appFormTitle");
+  const submit = appForm?.querySelector('button[type="submit"]');
+
+  if (title) title.textContent = "تعديل التطبيق";
+  if (submit) submit.textContent = "حفظ التعديلات";
+
+  if (!$("cancelEditApp")) {
+    const cancel = document.createElement("button");
+
+    cancel.id = "cancelEditApp";
+    cancel.type = "button";
+    cancel.className = "admin-submit";
+    cancel.textContent = "إلغاء التعديل";
+
+    cancel.addEventListener("click", setAddMode);
+
+    appForm?.appendChild(cancel);
+  }
+
+  appForm?.scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+
+  message(appMessage, "أنت الآن تعدل التطبيق المحدد.");
 }
 
 // Load Apps
@@ -104,62 +196,122 @@ async function loadApps() {
 
   appsList.textContent = "جاري تحميل التطبيقات...";
 
+  if (refreshButton) refreshButton.disabled = true;
+
   try {
-    const snapshot = await getDocs(collection(db, "apps"));
+    const snapshot = await getDocs(
+      collection(db, "apps")
+    );
 
-    appsList.replaceChildren();
+    appsCache = snapshot.docs.map(item => ({
+      id: item.id,
+      ...item.data()
+    }));
 
-    if (snapshot.empty) {
-      appsList.textContent = "لا توجد تطبيقات حتى الآن.";
-      return;
-    }
-
-    snapshot.forEach(item => {
-      const data = item.data();
-
-      const card = document.createElement("div");
-      card.className = "admin-box";
-
-      const name = document.createElement("h3");
-      name.textContent = data.name || "بدون اسم";
-
-      const version = document.createElement("p");
-      version.textContent = "الإصدار: " + (data.version || "-");
-
-      const status = document.createElement("p");
-      status.textContent = "الحالة: " + (data.status || "-");
-
-      const removeButton = document.createElement("button");
-      removeButton.type = "button";
-      removeButton.className = "admin-submit";
-      removeButton.textContent = "حذف التطبيق";
-
-      removeButton.addEventListener("click", async () => {
-        if (!currentUser) return;
-        if (!confirm("هل تريد حذف هذا التطبيق؟")) return;
-
-        removeButton.disabled = true;
-
-        try {
-          await deleteDoc(doc(db, "apps", item.id));
-          message(appMessage, "تم حذف التطبيق.");
-          await loadApps();
-        } catch (error) {
-          alert("تعذر الحذف: " + showError(error));
-          removeButton.disabled = false;
-        }
-      });
-
-      card.append(name, version, status, removeButton);
-      appsList.appendChild(card);
-    });
+    displayApps();
 
   } catch (error) {
-    appsList.textContent = "تعذر تحميل التطبيقات: " + showError(error);
+    appsList.textContent =
+      "تعذر تحميل التطبيقات: " + showError(error);
+
+  } finally {
+    if (refreshButton) refreshButton.disabled = false;
   }
 }
 
-// Add App
+// Display Apps
+function displayApps() {
+  if (!appsList) return;
+
+  appsList.replaceChildren();
+
+  if (appsCache.length === 0) {
+    appsList.textContent = "لا توجد تطبيقات حتى الآن.";
+    return;
+  }
+
+  appsCache.forEach(item => {
+    const card = document.createElement("div");
+    card.className = "admin-box";
+
+    const name = document.createElement("h3");
+    name.textContent = item.name || "بدون اسم";
+
+    const category = document.createElement("p");
+    category.textContent =
+      "التصنيف: " + (item.category || "-");
+
+    const version = document.createElement("p");
+    version.textContent =
+      "الإصدار: " + (item.version || "-");
+
+    const status = document.createElement("p");
+    status.textContent =
+      "الحالة: " +
+      (item.status === "published" ? "منشور" : "مسودة");
+
+    const actions = document.createElement("div");
+    actions.className = "admin-actions";
+
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.className = "admin-submit";
+    editButton.textContent = "تعديل";
+
+    editButton.addEventListener("click", () => {
+      setEditMode(item);
+    });
+
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "admin-submit";
+    deleteButton.textContent = "حذف التطبيق";
+
+    deleteButton.addEventListener("click", async () => {
+      if (!currentUser) return;
+
+      if (!confirm("هل تريد حذف هذا التطبيق نهائيًا؟")) {
+        return;
+      }
+
+      deleteButton.disabled = true;
+
+      try {
+        await deleteDoc(doc(db, "apps", item.id));
+
+        if (editingAppId === item.id) {
+          setAddMode();
+        }
+
+        message(appMessage, "تم حذف التطبيق بنجاح.");
+
+        await loadApps();
+
+      } catch (error) {
+        message(
+          appMessage,
+          "تعذر حذف التطبيق: " + showError(error)
+        );
+
+        deleteButton.disabled = false;
+      }
+    });
+
+    actions.append(editButton, deleteButton);
+
+    card.append(
+      name,
+      category,
+      version,
+      status,
+      actions
+    );
+
+    appsList.appendChild(card);
+  });
+}
+
+// Save App: Add or Edit
 appForm?.addEventListener("submit", async event => {
   event.preventDefault();
 
@@ -177,7 +329,7 @@ appForm?.addEventListener("submit", async event => {
     downloadUrl: $("appDownloadUrl").value.trim(),
     keywords: $("appKeywords").value.trim(),
     status: $("appStatus").value,
-    createdAt: serverTimestamp()
+    updatedAt: serverTimestamp()
   };
 
   if (
@@ -187,56 +339,105 @@ appForm?.addEventListener("submit", async event => {
     !data.iconUrl ||
     !data.downloadUrl
   ) {
-    message(appMessage, "أكمل جميع البيانات المطلوبة.");
+    message(appMessage, "أكمل البيانات المطلوبة.");
     return;
   }
 
-  const button = appForm.querySelector('button[type="submit"]');
-  button.disabled = true;
+  if (
+    !validUrl(data.iconUrl) ||
+    !validUrl(data.downloadUrl)
+  ) {
+    message(
+      appMessage,
+      "تأكد من صحة روابط الصورة والتحميل."
+    );
+    return;
+  }
 
-  message(appMessage, "جاري إضافة التطبيق...");
+  setFormBusy(appForm, true);
 
   try {
-    await addDoc(collection(db, "apps"), data);
+    if (editingAppId) {
+      await updateDoc(
+        doc(db, "apps", editingAppId),
+        data
+      );
 
-    appForm.reset();
-    message(appMessage, "تمت إضافة التطبيق بنجاح.");
+      message(appMessage, "تم تعديل التطبيق بنجاح.");
+
+    } else {
+      await addDoc(
+        collection(db, "apps"),
+        {
+          ...data,
+          createdAt: serverTimestamp()
+        }
+      );
+
+      message(appMessage, "تمت إضافة التطبيق بنجاح.");
+    }
+
+    setAddMode();
 
     await loadApps();
 
   } catch (error) {
-    message(appMessage, "فشل إضافة التطبيق: " + showError(error));
+    message(
+      appMessage,
+      "فشل حفظ التطبيق: " + showError(error)
+    );
+
   } finally {
-    button.disabled = false;
+    setFormBusy(appForm, false);
   }
 });
 
-// Load Contact Information
+// Contact Fields
+const contactFields = {
+  whatsapp: "contactWhatsapp",
+  facebook: "contactFacebook",
+  instagram: "contactInstagram",
+  telegram: "contactTelegram",
+  youtube: "contactYoutube",
+  tiktok: "contactTikTok",
+  email: "contactEmail"
+};
+
+// Load Contact
 async function loadContact() {
   if (!currentUser || !contactForm) return;
 
   try {
-    const snapshot = await getDoc(doc(db, "settings", "contact"));
+    const snapshot = await getDoc(
+      doc(db, "settings", "contact")
+    );
 
-    if (!snapshot.exists()) return;
+    if (!snapshot.exists()) {
+      message(contactMessage, "لا توجد بيانات تواصل محفوظة.");
+      return;
+    }
 
     const data = snapshot.data();
 
-    $("contactWhatsapp").value = data.whatsapp || "";
-    $("contactFacebook").value = data.facebook || "";
-    $("contactInstagram").value = data.instagram || "";
-    $("contactTelegram").value = data.telegram || "";
-    $("contactYoutube").value = data.youtube || "";
-    $("contactEmail").value = data.email || "";
+    Object.entries(contactFields).forEach(([key, id]) => {
+      const field = $(id);
+
+      if (field) {
+        field.value = data[key] || "";
+      }
+    });
 
     message(contactMessage, "تم تحميل بيانات التواصل.");
 
   } catch (error) {
-    message(contactMessage, "تعذر تحميل بيانات التواصل: " + showError(error));
+    message(
+      contactMessage,
+      "تعذر تحميل بيانات التواصل: " + showError(error)
+    );
   }
 }
 
-// Save Contact Information
+// Save Contact
 contactForm?.addEventListener("submit", async event => {
   event.preventDefault();
 
@@ -245,30 +446,66 @@ contactForm?.addEventListener("submit", async event => {
     return;
   }
 
-  const button = contactForm.querySelector('button[type="submit"]');
-  button.disabled = true;
-
   const data = {
-    whatsapp: $("contactWhatsapp").value.trim(),
-    facebook: $("contactFacebook").value.trim(),
-    instagram: $("contactInstagram").value.trim(),
-    telegram: $("contactTelegram").value.trim(),
-    youtube: $("contactYoutube").value.trim(),
-    email: $("contactEmail").value.trim(),
     updatedAt: serverTimestamp()
   };
+
+  for (const [key, id] of Object.entries(contactFields)) {
+    const field = $(id);
+
+    if (field) {
+      data[key] = field.value.trim();
+    }
+  }
+
+  for (const key of [
+    "facebook",
+    "instagram",
+    "telegram",
+    "youtube",
+    "tiktok"
+  ]) {
+    if (data[key] && !validUrl(data[key])) {
+      message(
+        contactMessage,
+        "رابط " + key + " غير صحيح."
+      );
+      return;
+    }
+  }
+
+  if (
+    data.email &&
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)
+  ) {
+    message(contactMessage, "البريد الإلكتروني غير صحيح.");
+    return;
+  }
+
+  setFormBusy(contactForm, true);
 
   message(contactMessage, "جاري حفظ بيانات التواصل...");
 
   try {
-    await setDoc(doc(db, "settings", "contact"), data, { merge: true });
+    await setDoc(
+      doc(db, "settings", "contact"),
+      data,
+      { merge: true }
+    );
 
-    message(contactMessage, "تم حفظ بيانات التواصل بنجاح.");
+    message(
+      contactMessage,
+      "تم حفظ بيانات التواصل بنجاح."
+    );
 
   } catch (error) {
-    message(contactMessage, "فشل الحفظ: " + showError(error));
+    message(
+      contactMessage,
+      "فشل الحفظ: " + showError(error)
+    );
+
   } finally {
-    button.disabled = false;
+    setFormBusy(contactForm, false);
   }
 });
 
@@ -280,37 +517,55 @@ refreshButton?.addEventListener("click", loadApps);
 // Authentication
 async function initializeAuth() {
   try {
-    await setPersistence(auth, browserLocalPersistence);
+    await setPersistence(
+      auth,
+      browserLocalPersistence
+    );
 
     onAuthStateChanged(auth, async user => {
       currentUser = null;
 
       if (!user) {
-        adminContent.hidden = true;
-        loginButton.hidden = false;
-        loginButton.disabled = false;
-        logoutButton.hidden = true;
+        if (adminContent) adminContent.hidden = true;
 
-        message(loginMessage, "سجل الدخول بحساب المدير للمتابعة.");
+        if (loginButton) {
+          loginButton.hidden = false;
+          loginButton.disabled = false;
+        }
+
+        if (logoutButton) logoutButton.hidden = true;
+
+        message(
+          loginMessage,
+          "سجل الدخول بحساب المدير للمتابعة."
+        );
+
         return;
       }
 
-      if (
-        user.email?.toLowerCase() !== ADMIN_EMAIL.toLowerCase() ||
-        !user.emailVerified
-      ) {
-        message(loginMessage, "هذا الحساب غير مصرح له.");
+      const correctEmail =
+        user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+
+      if (!correctEmail || !user.emailVerified) {
+        message(
+          loginMessage,
+          "هذا الحساب غير مصرح له بالدخول."
+        );
+
         await signOut(auth);
         return;
       }
 
       currentUser = user;
 
-      loginButton.hidden = true;
-      logoutButton.hidden = false;
-      adminContent.hidden = false;
+      if (loginButton) loginButton.hidden = true;
+      if (logoutButton) logoutButton.hidden = false;
+      if (adminContent) adminContent.hidden = false;
 
-      message(loginMessage, "تم تسجيل الدخول بنجاح.");
+      message(
+        loginMessage,
+        "تم تسجيل الدخول بنجاح."
+      );
 
       await Promise.all([
         loadApps(),
@@ -319,11 +574,16 @@ async function initializeAuth() {
     });
 
   } catch (error) {
-    message(loginMessage, "خطأ في تشغيل Firebase: " + showError(error));
+    message(
+      loginMessage,
+      "خطأ في تشغيل Firebase: " + showError(error)
+    );
   }
 }
 
+// Start
 message(loginMessage, "جاري تشغيل لوحة الإدارة...");
+
 initializeAuth();
 
 console.log("ENG._.DOCTOR ADMIN READY");
