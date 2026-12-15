@@ -1,14 +1,12 @@
 
-// ENG._.DOCTOR - Firebase & Main Functions
-
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 
 import {
   getFirestore,
   collection,
   getDocs,
-  query,
-  where
+  doc,
+  getDoc
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 // Firebase Configuration
@@ -26,182 +24,366 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
-// Main Elements
-const themeToggle = document.getElementById("themeToggle");
-const menuToggle = document.getElementById("menuToggle");
-const nav = document.querySelector(".nav");
+// HTML Elements
+const appsGrid = document.getElementById("appsGrid");
 const searchInput = document.getElementById("searchInput");
 const clearSearch = document.getElementById("clearSearch");
-const appsGrid = document.getElementById("appsGrid");
 const appCount = document.getElementById("appCount");
+const themeToggle = document.getElementById("themeToggle");
+const menuToggle = document.getElementById("menuToggle");
+const mainNav = document.getElementById("mainNav");
+const currentYear = document.getElementById("currentYear");
 
-// Theme
-const savedTheme = localStorage.getItem("eng-theme") || "dark";
-document.documentElement.setAttribute("data-theme", savedTheme);
-
-function updateThemeButton() {
-  if (!themeToggle) return;
-
-  themeToggle.textContent =
-    document.documentElement.getAttribute("data-theme") === "dark"
-      ? "☀️"
-      : "🌙";
-}
-
-updateThemeButton();
-
-themeToggle?.addEventListener("click", () => {
-  const current = document.documentElement.getAttribute("data-theme");
-  const next = current === "dark" ? "light" : "dark";
-
-  document.documentElement.setAttribute("data-theme", next);
-  localStorage.setItem("eng-theme", next);
-  updateThemeButton();
-});
-
-// Mobile Menu
-menuToggle?.addEventListener("click", () => {
-  nav?.classList.toggle("show");
-});
-
-document.querySelectorAll(".nav a").forEach(link => {
-  link.addEventListener("click", () => {
-    nav?.classList.remove("show");
-  });
-});
-
-// App Filters
+let allApps = [];
 let selectedCategory = "all";
 
-function filterApps() {
-  const queryText = searchInput?.value.trim().toLowerCase() || "";
-  const cards = document.querySelectorAll(".app-card");
+// Current Year
+if (currentYear) {
+  currentYear.textContent = new Date().getFullYear();
+}
 
-  cards.forEach(card => {
-    const content = card.textContent.toLowerCase();
-    const keywords = (card.dataset.keywords || "").toLowerCase();
+// Theme
+const savedTheme = localStorage.getItem("engDoctorTheme");
 
-    const matchesSearch =
-      content.includes(queryText) || keywords.includes(queryText);
+if (savedTheme === "light") {
+  document.body.classList.remove("dark-mode");
+} else {
+  document.body.classList.add("dark-mode");
+}
 
-    const matchesCategory =
-      selectedCategory === "all" ||
-      card.dataset.category === selectedCategory;
+function updateThemeIcon() {
+  if (!themeToggle) return;
 
-    card.style.display =
-      matchesSearch && matchesCategory ? "" : "none";
+  const isDark = document.body.classList.contains("dark-mode");
+  themeToggle.textContent = isDark ? "☀" : "☾";
+}
+
+updateThemeIcon();
+
+if (themeToggle) {
+  themeToggle.addEventListener("click", () => {
+    document.body.classList.toggle("dark-mode");
+
+    const isDark = document.body.classList.contains("dark-mode");
+
+    localStorage.setItem(
+      "engDoctorTheme",
+      isDark ? "dark" : "light"
+    );
+
+    updateThemeIcon();
   });
 }
 
-searchInput?.addEventListener("input", filterApps);
-
-clearSearch?.addEventListener("click", () => {
-  if (!searchInput) return;
-
-  searchInput.value = "";
-  filterApps();
-  searchInput.focus();
-});
-
-// Categories
-document.querySelectorAll(".category").forEach(button => {
-  button.addEventListener("click", () => {
-    document.querySelectorAll(".category").forEach(item => {
-      item.classList.remove("active");
-    });
-
-    button.classList.add("active");
-    selectedCategory = button.dataset.category || "all";
-
-    filterApps();
+// Mobile Menu
+if (menuToggle && mainNav) {
+  menuToggle.addEventListener("click", () => {
+    mainNav.classList.toggle("show");
   });
-});
+
+  mainNav.querySelectorAll("a").forEach(link => {
+    link.addEventListener("click", () => {
+      mainNav.classList.remove("show");
+    });
+  });
+}
+
+// Safe Text
+function createTextElement(tag, className, text) {
+  const element = document.createElement(tag);
+
+  if (className) {
+    element.className = className;
+  }
+
+  element.textContent = text || "";
+
+  return element;
+}
+
+// Load Apps
+async function loadApps() {
+  if (!appsGrid) return;
+
+  appsGrid.textContent = "جاري تحميل التطبيقات...";
+
+  try {
+    const snapshot = await getDocs(collection(db, "apps"));
+
+    allApps = snapshot.docs
+      .map(item => ({
+        id: item.id,
+        ...item.data()
+      }))
+      .filter(item => item.status === "published");
+
+    displayApps();
+
+  } catch (error) {
+    console.error("Apps loading error:", error);
+
+    appsGrid.textContent =
+      "حدث خطأ أثناء تحميل التطبيقات. حاول مرة أخرى.";
+  }
+}
 
 // Create App Card
-function createAppCard(data) {
+function createAppCard(item) {
   const card = document.createElement("article");
   card.className = "app-card";
 
-  card.dataset.category = data.category || "other";
-  card.dataset.keywords = data.keywords || "";
+  if (item.iconUrl) {
+    const image = document.createElement("img");
 
-  const icon = document.createElement("img");
-  icon.className = "app-icon";
-  icon.alt = data.name || "App icon";
-  icon.loading = "lazy";
+    image.src = item.iconUrl;
+    image.alt = item.name || "App icon";
+    image.loading = "lazy";
 
-  if (data.iconUrl) {
-    icon.src = data.iconUrl;
+    image.onerror = () => {
+      image.remove();
+    };
+
+    card.appendChild(image);
   }
 
-  const name = document.createElement("h3");
-  name.textContent = data.name || "Untitled App";
+  card.appendChild(
+    createTextElement("h3", "", item.name || "تطبيق بدون اسم")
+  );
 
-  const description = document.createElement("p");
-  description.textContent = data.description || "";
+  card.appendChild(
+    createTextElement(
+      "p",
+      "",
+      item.description || "لا يوجد وصف لهذا التطبيق."
+    )
+  );
 
-  const version = document.createElement("small");
-  version.textContent = "Version: " + (data.version || "1.0");
-
-  const download = document.createElement("a");
-  download.className = "download-btn";
-  download.textContent = "Download";
-
-  if (data.downloadUrl) {
-    download.href = data.downloadUrl;
-    download.target = "_blank";
-    download.rel = "noopener noreferrer";
-  } else {
-    download.textContent = "Not available";
-    download.setAttribute("aria-disabled", "true");
+  if (item.category) {
+    card.appendChild(
+      createTextElement("p", "", "التصنيف: " + item.category)
+    );
   }
 
-  card.append(icon, name, description, version, download);
+  if (item.version) {
+    card.appendChild(
+      createTextElement("p", "", "الإصدار: " + item.version)
+    );
+  }
+
+  const downloadUrl = getSafeUrl(item.downloadUrl);
+
+  if (downloadUrl) {
+    const button = document.createElement("a");
+
+    button.href = downloadUrl;
+    button.target = "_blank";
+    button.rel = "noopener noreferrer";
+    button.className = "download-btn";
+    button.textContent = "تحميل التطبيق";
+
+    card.appendChild(button);
+  }
 
   return card;
 }
 
-// Load Published Apps from Firestore
-async function loadApps() {
+// Display Apps
+function displayApps() {
   if (!appsGrid) return;
 
-  appsGrid.innerHTML = "<p>Loading apps...</p>";
+  const searchTerm = searchInput
+    ? searchInput.value.trim().toLowerCase()
+    : "";
+
+  const filteredApps = allApps.filter(item => {
+    const matchesCategory =
+      selectedCategory === "all" ||
+      item.category === selectedCategory;
+
+    const searchableText = [
+      item.name,
+      item.description,
+      item.category,
+      item.keywords
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+
+    const matchesSearch = searchableText.includes(searchTerm);
+
+    return matchesCategory && matchesSearch;
+  });
+
+  appsGrid.replaceChildren();
+
+  if (filteredApps.length === 0) {
+    appsGrid.textContent = "لا توجد تطبيقات مطابقة.";
+  } else {
+    filteredApps.forEach(item => {
+      appsGrid.appendChild(createAppCard(item));
+    });
+  }
+
+  if (appCount) {
+    appCount.textContent =
+      "عدد التطبيقات: " + filteredApps.length;
+  }
+}
+
+// Search
+if (searchInput) {
+  searchInput.addEventListener("input", displayApps);
+}
+
+if (clearSearch) {
+  clearSearch.addEventListener("click", () => {
+    if (searchInput) {
+      searchInput.value = "";
+    }
+
+    displayApps();
+  });
+}
+
+// Categories
+document.querySelectorAll(".categories button").forEach(button => {
+  button.addEventListener("click", () => {
+    document
+      .querySelectorAll(".categories button")
+      .forEach(item => item.classList.remove("active"));
+
+    button.classList.add("active");
+
+    selectedCategory =
+      button.dataset.category || button.dataset.filter || "all";
+
+    displayApps();
+  });
+});
+
+// Validate URLs
+function getSafeUrl(value) {
+  if (!value || typeof value !== "string") return null;
 
   try {
-    const appsQuery = query(
-      collection(db, "apps"),
-      where("status", "==", "published")
-    );
+    const url = new URL(value.trim());
 
-    const snapshot = await getDocs(appsQuery);
+    if (url.protocol !== "https:" && url.protocol !== "http:") {
+      return null;
+    }
 
-    appsGrid.innerHTML = "";
+    return url.href;
+  } catch {
+    return null;
+  }
+}
 
-    snapshot.forEach(documentSnapshot => {
-      const appData = documentSnapshot.data();
-      appsGrid.appendChild(createAppCard(appData));
+// Contact Links
+function setContactLink(id, value, type) {
+  const element = document.getElementById(id);
+
+  if (!element) return;
+
+  element.hidden = true;
+  element.removeAttribute("href");
+
+  if (!value) return;
+
+  let finalUrl = null;
+
+  if (type === "email") {
+    const email = String(value).trim();
+
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      finalUrl = "mailto:" + email;
+    }
+
+  } else if (type === "whatsapp") {
+    const raw = String(value).trim();
+
+    if (/^https?:\/\//i.test(raw)) {
+      const safeUrl = getSafeUrl(raw);
+
+      if (safeUrl && new URL(safeUrl).hostname === "wa.me") {
+        finalUrl = safeUrl;
+      }
+    } else {
+      const phone = raw.replace(/\D/g, "");
+
+      if (phone.length >= 10 && phone.length <= 15) {
+        finalUrl = "https://wa.me/" + phone;
+      }
+    }
+
+  } else {
+    finalUrl = getSafeUrl(String(value).trim());
+  }
+
+  if (!finalUrl) return;
+
+  element.href = finalUrl;
+
+  if (type !== "email") {
+    element.target = "_blank";
+    element.rel = "noopener noreferrer";
+  }
+
+  element.hidden = false;
+}
+
+// Load Contact Settings
+async function loadContactSettings() {
+  const status = document.getElementById("contactStatus");
+
+  try {
+    const snapshot = await getDoc(doc(db, "settings", "contact"));
+
+    if (!snapshot.exists()) {
+      if (status) {
+        status.textContent = "لا توجد روابط تواصل متاحة حاليًا.";
+      }
+      return;
+    }
+
+    const data = snapshot.data();
+
+    setContactLink("contactWhatsapp", data.whatsapp, "whatsapp");
+    setContactLink("contactFacebook", data.facebook, "url");
+    setContactLink("contactTelegram", data.telegram, "url");
+    setContactLink("contactTikTok", data.tiktok, "url");
+    setContactLink("contactInstagram", data.instagram, "url");
+    setContactLink("contactYoutube", data.youtube, "url");
+    setContactLink("contactEmail", data.email, "email");
+
+    const hasLinks = [
+      "contactWhatsapp",
+      "contactFacebook",
+      "contactTelegram",
+      "contactTikTok",
+      "contactInstagram",
+      "contactYoutube",
+      "contactEmail"
+    ].some(id => {
+      const element = document.getElementById(id);
+      return element && !element.hidden;
     });
 
-    if (appCount) {
-      appCount.textContent = snapshot.size;
+    if (status) {
+      status.textContent = hasLinks
+        ? ""
+        : "لا توجد روابط تواصل متاحة حاليًا.";
     }
-
-    if (snapshot.empty) {
-      appsGrid.innerHTML =
-        '<p class="empty-state">No apps available yet.</p>';
-    }
-
-    filterApps();
 
   } catch (error) {
-    console.error("Firebase error:", error);
+    console.error("Contact loading error:", error);
 
-    appsGrid.innerHTML =
-      '<p class="empty-state">Could not load apps. Please try again later.</p>';
+    if (status) {
+      status.textContent = "تعذر تحميل روابط التواصل.";
+    }
   }
 }
 
 // Start
 loadApps();
-
-console.log("ENG._.DOCTOR is ready!");
+loadContactSettings();
