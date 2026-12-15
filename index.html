@@ -4,17 +4,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="ENG._.DOCTOR - منصة تطبيقات وأدوات Android مجانية.">
+
+  <meta name="description" content="ENG._.DOCTOR - منصة تطبيقات وأدوات Android.">
   <meta name="theme-color" content="#101827">
+
   <title>ENG._.DOCTOR | تطبيقات Android</title>
+
   <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
+  <!-- Header -->
   <header class="header">
     <div class="container header-content">
-      <a href="#" class="logo">ENG<span>._.</span>DOCTOR</a>
+
+      <a href="#home" class="logo">
+        ENG<span>._.</span>DOCTOR
+      </a>
 
       <nav class="nav">
         <a href="#home">الرئيسية</a>
@@ -24,72 +31,240 @@
       </nav>
 
       <div class="header-actions">
-        <button id="themeToggle" aria-label="تغيير المظهر">☀️</button>
-        <button id="menuToggle" aria-label="القائمة">☰</button>
+        <button
+          id="themeToggle"
+          type="button"
+          aria-label="تغيير المظهر"
+        >☀️</button>
+
+        <button
+          id="menuToggle"
+          type="button"
+          aria-label="فتح القائمة"
+        >☰</button>
       </div>
+
     </div>
   </header>
 
   <main>
+
+    <!-- Hero -->
     <section class="hero" id="home">
-      <div class="container">
-        <p>WELCOME TO ENG._.DOCTOR</p>
-        <h1>اكتشف تطبيقاتك<br>في مكان واحد</h1>
-        <p>منصة لتحميل تطبيقات Android والأدوات الرقمية.</p>
-        <a href="#apps" class="download-btn">استكشف التطبيقات</a>
+      <div class="container hero-content">
+
+        <p class="tag">WELCOME TO ENG._.DOCTOR</p>
+
+        <h1>
+          اكتشف تطبيقاتك
+          <br>
+          في مكان واحد
+        </h1>
+
+        <p>
+          منصة رقمية توفر لك تطبيقات Android
+          وأدوات مفيدة في مكان واحد.
+        </p>
+
+        <a href="#apps" class="main-btn">
+          استكشف التطبيقات
+        </a>
+
       </div>
     </section>
 
+    <!-- Applications -->
     <section class="container apps-section" id="apps">
+
       <div class="section-heading">
-        <h2>التطبيقات</h2>
-        <p>اكتشف أحدث التطبيقات المتاحة على المنصة</p>
+        <div>
+          <h2>التطبيقات</h2>
+          <p>اكتشف أحدث التطبيقات المتاحة على المنصة</p>
+        </div>
       </div>
 
+      <!-- Search -->
       <div class="search-box">
+
         <input
           type="search"
           id="searchInput"
           placeholder="ابحث عن تطبيق..."
           aria-label="ابحث عن تطبيق"
         >
-        <button id="clearSearch">مسح</button>
+
+        <button id="clearSearch" type="button">
+          مسح
+        </button>
+
       </div>
 
+      <!-- Categories -->
       <div class="categories">
-        <button class="category active" data-category="all">الكل</button>
-        <button class="category" data-category="tools">أدوات</button>
-        <button class="category" data-category="education">تعليم</button>
-        <button class="category" data-category="games">ألعاب</button>
-        <button class="category" data-category="other">أخرى</button>
+
+        <button
+          class="category active"
+          data-category="all"
+          type="button"
+        >الكل</button>
+
+        <button
+          class="category"
+          data-category="tools"
+          type="button"
+        >أدوات</button>
+
+        <button
+          class="category"
+          data-category="education"
+          type="button"
+        >تعليم</button>
+
+        <button
+          class="category"
+          data-category="games"
+          type="button"
+        >ألعاب</button>
+
+        <button
+          class="category"
+          data-category="other"
+          type="button"
+        >أخرى</button>
+
       </div>
 
-      <p>عدد التطبيقات: <span id="appCount">0</span></p>
+      <!-- App Counter -->
+      <p class="app-counter">
+        عدد التطبيقات:
+        <span id="appCount">0</span>
+      </p>
 
+      <!-- Apps Grid -->
       <div class="apps-grid" id="appsGrid">
-        <p>جاري تحميل التطبيقات...</p>
+
+        <div class="empty-state">
+          <p>جاري تحميل التطبيقات...</p>
+        </div>
+
       </div>
+
     </section>
 
+    <!-- About -->
     <section class="features" id="about">
+
       <div class="container">
+
         <h2>عن ENG._.DOCTOR</h2>
-        <p>منصة رقمية تهدف إلى توفير تطبيقات Android وأدوات مفيدة في مكان واحد.</p>
+
+        <p>
+          منصة رقمية تهدف إلى توفير تطبيقات Android
+          وأدوات مفيدة في مكان واحد،
+          مع تجربة استخدام بسيطة وسهلة.
+        </p>
+
       </div>
+
     </section>
 
-    <section class="container contact-section" id="contact">
+    <!-- Contact -->
+    <section
+      class="container contact contact-section"
+      id="contact"
+    >
+
       <h2>تواصل معنا</h2>
-      <p>قريباً ستجد هنا روابط التواصل الرسمية.</p>
+
+      <p>
+        يمكنك التواصل معنا من خلال حساباتنا الرسمية.
+      </p>
+
+      <div class="social-links">
+
+        <a
+          id="contactWhatsapp"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          hidden
+        >WhatsApp</a>
+
+        <a
+          id="contactFacebook"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          hidden
+        >Facebook</a>
+
+        <a
+          id="contactTelegram"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          hidden
+        >Telegram</a>
+
+        <a
+          id="contactTikTok"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          hidden
+        >TikTok</a>
+
+        <a
+          id="contactInstagram"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          hidden
+        >Instagram</a>
+
+        <a
+          id="contactYoutube"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          hidden
+        >YouTube</a>
+
+        <a
+          id="contactEmail"
+          href="#"
+          hidden
+        >Email</a>
+
+      </div>
+
+      <p id="contactStatus" class="contact-status">
+        جاري تحميل بيانات التواصل...
+      </p>
+
     </section>
+
   </main>
 
+  <!-- Footer -->
   <footer class="footer">
+
     <div class="container">
-      <p>© 2026 ENG._.DOCTOR - جميع الحقوق محفوظة</p>
+
+      <a href="#home" class="logo">
+        ENG<span>._.</span>DOCTOR
+      </a>
+
+      <p>
+        © 2026 ENG._.DOCTOR - جميع الحقوق محفوظة
+      </p>
+
     </div>
+
   </footer>
 
+  <!-- Main JavaScript -->
   <script type="module" src="script.js"></script>
+
 </body>
 </html>
