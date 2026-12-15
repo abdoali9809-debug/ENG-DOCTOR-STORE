@@ -6,7 +6,9 @@ import {
   GoogleAuthProvider,
   signInWithPopup,
   onAuthStateChanged,
-  signOut
+  signOut,
+  setPersistence,
+  browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 
 import {
@@ -19,6 +21,7 @@ import {
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
+// Firebase Configuration
 const firebaseConfig = {
   apiKey: "AIzaSyD3XjIq66L5nASzGiLFQ6I1XUnRJdiAn64",
   authDomain: "eng-doctor-store.firebaseapp.com",
@@ -29,13 +32,16 @@ const firebaseConfig = {
   measurementId: "G-LXZ12M6WF0"
 };
 
+// Admin Account
 const ADMIN_EMAIL = "abdulrahman.ali982009@gmail.com";
 
+// Initialize Firebase
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const provider = new GoogleAuthProvider();
 
+// HTML Elements
 const $ = id => document.getElementById(id);
 
 const loginButton = $("adminLogin");
@@ -49,29 +55,44 @@ const refreshButton = $("refreshApps");
 
 let currentUser = null;
 
+// Initial UI
 if (adminContent) adminContent.hidden = true;
+if (logoutButton) logoutButton.hidden = true;
 
-async function login() {
-  try {
-    await signInWithPopup(auth, provider);
-  } catch (error) {
-    alert("تعذر تسجيل الدخول: " + error.message);
-  }
-}
-
-async function logout() {
-  await signOut(auth);
-}
-
+// Messages
 function showMessage(element, message) {
   if (element) element.textContent = message;
 }
 
+// Login
+async function login() {
+  try {
+    await signInWithPopup(auth, provider);
+  } catch (error) {
+    console.error(error);
+    alert("تعذر تسجيل الدخول: " + error.message);
+  }
+}
+
+// Logout
+async function logout() {
+  try {
+    await signOut(auth);
+  } catch (error) {
+    console.error(error);
+    alert("تعذر تسجيل الخروج: " + error.message);
+  }
+}
+
+// Load Apps
 async function loadApps() {
+  if (!adminAppsList) return;
+
   adminAppsList.textContent = "جاري تحميل التطبيقات...";
 
   try {
     const snapshot = await getDocs(collection(db, "apps"));
+
     adminAppsList.replaceChildren();
 
     if (snapshot.empty) {
@@ -99,6 +120,8 @@ async function loadApps() {
       deleteButton.textContent = "حذف التطبيق";
 
       deleteButton.addEventListener("click", async () => {
+        if (!currentUser) return;
+
         if (!confirm("هل تريد حذف هذا التطبيق؟")) return;
 
         try {
@@ -115,10 +138,12 @@ async function loadApps() {
 
   } catch (error) {
     console.error(error);
-    adminAppsList.textContent = "تعذر تحميل التطبيقات: " + error.message;
+    adminAppsList.textContent =
+      "تعذر تحميل التطبيقات: " + error.message;
   }
 }
 
+// Add New App
 appForm?.addEventListener("submit", async event => {
   event.preventDefault();
 
@@ -127,23 +152,25 @@ appForm?.addEventListener("submit", async event => {
     return;
   }
 
-  const name = $("appName").value.trim();
-  const description = $("appDescription").value.trim();
-  const category = $("appCategory").value;
-  const version = $("appVersion").value.trim();
-  const iconUrl = $("appIconUrl").value.trim();
-  const downloadUrl = $("appDownloadUrl").value.trim();
-  const keywords = $("appKeywords").value.trim();
-  const status = $("appStatus").value;
+  const name = $("appName")?.value.trim();
+  const description = $("appDescription")?.value.trim();
+  const category = $("appCategory")?.value;
+  const version = $("appVersion")?.value.trim();
+  const iconUrl = $("appIconUrl")?.value.trim();
+  const downloadUrl = $("appDownloadUrl")?.value.trim();
+  const keywords = $("appKeywords")?.value.trim();
+  const status = $("appStatus")?.value;
 
   if (!name || !description || !version || !iconUrl || !downloadUrl) {
     showMessage(appMessage, "من فضلك أكمل البيانات المطلوبة.");
     return;
   }
 
+  const button = appForm.querySelector('button[type="submit"]');
+
   try {
-    const button = appForm.querySelector('button[type="submit"]');
-    button.disabled = true;
+    if (button) button.disabled = true;
+
     showMessage(appMessage, "جاري حفظ التطبيق...");
 
     await addDoc(collection(db, "apps"), {
@@ -159,52 +186,90 @@ appForm?.addEventListener("submit", async event => {
     });
 
     appForm.reset();
+
     showMessage(appMessage, "تم حفظ التطبيق بنجاح.");
+
     await loadApps();
 
   } catch (error) {
     console.error(error);
     showMessage(appMessage, "فشل الحفظ: " + error.message);
+
   } finally {
-    const button = appForm.querySelector('button[type="submit"]');
-    button.disabled = false;
+    if (button) button.disabled = false;
   }
 });
 
+// Buttons
 loginButton?.addEventListener("click", login);
 logoutButton?.addEventListener("click", logout);
 refreshButton?.addEventListener("click", loadApps);
 
-onAuthStateChanged(auth, async user => {
-  currentUser = null;
-
-  if (!user) {
-    adminContent.hidden = true;
-    loginButton.hidden = false;
-    logoutButton.hidden = true;
-    showMessage(loginMessage, "سجل الدخول بحساب المدير للمتابعة.");
-    return;
-  }
-
-  if (
-    user.email !== ADMIN_EMAIL ||
-    !user.emailVerified
-  ) {
-    await logout();
-    alert("هذا الحساب غير مصرح له بدخول لوحة التحكم.");
-    return;
-  }
-
-  currentUser = user;
-
+// Authentication
+async function initializeAuth() {
   try {
-    await loadApps();
-    adminContent.hidden = false;
-    loginButton.hidden = true;
-    logoutButton.hidden = false;
-    showMessage(loginMessage, "تم تسجيل الدخول بنجاح.");
+    await setPersistence(auth, browserLocalPersistence);
+
+    onAuthStateChanged(auth, async user => {
+      currentUser = null;
+
+      if (!user) {
+        if (adminContent) adminContent.hidden = true;
+        if (loginButton) loginButton.hidden = false;
+        if (logoutButton) logoutButton.hidden = true;
+
+        showMessage(
+          loginMessage,
+          "سجل الدخول بحساب المدير للمتابعة."
+        );
+
+        return;
+      }
+
+      if (
+        user.email !== ADMIN_EMAIL ||
+        !user.emailVerified
+      ) {
+        await logout();
+
+        alert("هذا الحساب غير مصرح له بدخول لوحة التحكم.");
+
+        return;
+      }
+
+      currentUser = user;
+
+      if (loginButton) loginButton.hidden = true;
+      if (logoutButton) logoutButton.hidden = false;
+
+      try {
+        await loadApps();
+
+        if (adminContent) adminContent.hidden = false;
+
+        showMessage(
+          loginMessage,
+          "تم تسجيل الدخول بنجاح."
+        );
+
+      } catch (error) {
+        console.error(error);
+
+        showMessage(
+          loginMessage,
+          "حدث خطأ في الاتصال بقاعدة البيانات."
+        );
+      }
+    });
+
   } catch (error) {
     console.error(error);
-    showMessage(loginMessage, "حدث خطأ في الاتصال بقاعدة البيانات.");
+
+    showMessage(
+      loginMessage,
+      "تعذر تشغيل نظام تسجيل الدخول: " + error.message
+    );
   }
-});
+}
+
+initializeAuth();
