@@ -4,26 +4,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-  <meta name="description" content="ENG._.DOCTOR - منصة تطبيقات وأدوات Android.">
   <meta name="theme-color" content="#101827">
-
-  <title>ENG._.DOCTOR | تطبيقات Android</title>
-
+  <meta name="description" content="ENG._.DOCTOR - منصة تطبيقات وأدوات Android">
+  <title>ENG._.DOCTOR</title>
   <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
 
-  <!-- Header -->
   <header class="header">
     <div class="container header-content">
 
-      <a href="#home" class="logo">
-        ENG<span>._.</span>DOCTOR
+      <a href="#" class="brand">
+        <div class="brand-logo">ENG</div>
+        <span class="brand-name">Abdulrahman Ali El-Sayed</span>
       </a>
 
-      <nav class="nav">
+      <nav class="nav" id="mainNav">
         <a href="#home">الرئيسية</a>
         <a href="#apps">التطبيقات</a>
         <a href="#about">عن المنصة</a>
@@ -31,240 +27,98 @@
       </nav>
 
       <div class="header-actions">
-        <button
-          id="themeToggle"
-          type="button"
-          aria-label="تغيير المظهر"
-        >☀️</button>
-
-        <button
-          id="menuToggle"
-          type="button"
-          aria-label="فتح القائمة"
-        >☰</button>
+        <button id="themeToggle" class="icon-btn" type="button" aria-label="تغيير المظهر">☀</button>
+        <button id="menuToggle" class="icon-btn menu-btn" type="button" aria-label="القائمة">☰</button>
       </div>
 
     </div>
   </header>
 
   <main>
-
-    <!-- Hero -->
     <section class="hero" id="home">
       <div class="container hero-content">
-
-        <p class="tag">WELCOME TO ENG._.DOCTOR</p>
-
-        <h1>
-          اكتشف تطبيقاتك
-          <br>
-          في مكان واحد
-        </h1>
-
-        <p>
-          منصة رقمية توفر لك تطبيقات Android
-          وأدوات مفيدة في مكان واحد.
-        </p>
-
-        <a href="#apps" class="main-btn">
-          استكشف التطبيقات
-        </a>
-
+        <span class="hero-label">مرحباً بك في</span>
+        <h1>ENG._.DOCTOR</h1>
+        <p>منصتك لتحميل تطبيقات وأدوات Android في مكان واحد.</p>
+        <a href="#apps" class="main-btn">اكتشف التطبيقات</a>
       </div>
     </section>
 
-    <!-- Applications -->
-    <section class="container apps-section" id="apps">
-
-      <div class="section-heading">
-        <div>
-          <h2>التطبيقات</h2>
-          <p>اكتشف أحدث التطبيقات المتاحة على المنصة</p>
-        </div>
-      </div>
-
-      <!-- Search -->
-      <div class="search-box">
-
-        <input
-          type="search"
-          id="searchInput"
-          placeholder="ابحث عن تطبيق..."
-          aria-label="ابحث عن تطبيق"
-        >
-
-        <button id="clearSearch" type="button">
-          مسح
-        </button>
-
-      </div>
-
-      <!-- Categories -->
-      <div class="categories">
-
-        <button
-          class="category active"
-          data-category="all"
-          type="button"
-        >الكل</button>
-
-        <button
-          class="category"
-          data-category="tools"
-          type="button"
-        >أدوات</button>
-
-        <button
-          class="category"
-          data-category="education"
-          type="button"
-        >تعليم</button>
-
-        <button
-          class="category"
-          data-category="games"
-          type="button"
-        >ألعاب</button>
-
-        <button
-          class="category"
-          data-category="other"
-          type="button"
-        >أخرى</button>
-
-      </div>
-
-      <!-- App Counter -->
-      <p class="app-counter">
-        عدد التطبيقات:
-        <span id="appCount">0</span>
-      </p>
-
-      <!-- Apps Grid -->
-      <div class="apps-grid" id="appsGrid">
-
-        <div class="empty-state">
-          <p>جاري تحميل التطبيقات...</p>
-        </div>
-
-      </div>
-
-    </section>
-
-    <!-- About -->
-    <section class="features" id="about">
-
+    <section class="apps-section" id="apps">
       <div class="container">
+        <div class="section-heading">
+          <span>مكتبة التطبيقات</span>
+          <h2>استكشف التطبيقات</h2>
+          <p>اختر التطبيق المناسب لك.</p>
+        </div>
 
-        <h2>عن ENG._.DOCTOR</h2>
+        <div class="search-box">
+          <input id="searchInput" type="search" placeholder="ابحث عن تطبيق...">
+          <button id="clearSearch" type="button">مسح</button>
+        </div>
 
-        <p>
-          منصة رقمية تهدف إلى توفير تطبيقات Android
-          وأدوات مفيدة في مكان واحد،
-          مع تجربة استخدام بسيطة وسهلة.
+        <div class="categories">
+          <button class="category active" data-category="all" type="button">الكل</button>
+          <button class="category" data-category="tools" type="button">أدوات</button>
+          <button class="category" data-category="education" type="button">تعليم</button>
+          <button class="category" data-category="games" type="button">ألعاب</button>
+          <button class="category" data-category="other" type="button">أخرى</button>
+        </div>
+
+        <div class="apps-info">
+          <span>التطبيقات المتاحة</span>
+          <strong id="appCount">0</strong>
+        </div>
+
+        <div id="appsGrid" class="apps-grid">
+          <p class="loading-message">جاري تحميل التطبيقات...</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="about-section" id="about">
+      <div class="container">
+        <div class="section-heading">
+          <span>من نحن</span>
+          <h2>عن ENG._.DOCTOR</h2>
+        </div>
+        <p class="about-text">
+          منصة ENG._.DOCTOR تهدف إلى توفير التطبيقات والأدوات الرقمية
+          في مكان واحد بطريقة سهلة ومنظمة.
         </p>
-
       </div>
-
     </section>
 
-    <!-- Contact -->
-    <section
-      class="container contact contact-section"
-      id="contact"
-    >
+    <section class="contact-section" id="contact">
+      <div class="container">
+        <div class="section-heading">
+          <span>ابقَ على تواصل</span>
+          <h2>تواصل معنا</h2>
+          <p>تابعنا عبر حساباتنا الرسمية.</p>
+        </div>
 
-      <h2>تواصل معنا</h2>
+        <div class="contact-links">
+          <a id="contactWhatsapp" hidden target="_blank" rel="noopener noreferrer">WhatsApp</a>
+          <a id="contactFacebook" hidden target="_blank" rel="noopener noreferrer">Facebook</a>
+          <a id="contactTelegram" hidden target="_blank" rel="noopener noreferrer">Telegram</a>
+          <a id="contactTikTok" hidden target="_blank" rel="noopener noreferrer">TikTok</a>
+          <a id="contactInstagram" hidden target="_blank" rel="noopener noreferrer">Instagram</a>
+          <a id="contactYoutube" hidden target="_blank" rel="noopener noreferrer">YouTube</a>
+          <a id="contactEmail" hidden>Email</a>
+        </div>
 
-      <p>
-        يمكنك التواصل معنا من خلال حساباتنا الرسمية.
-      </p>
-
-      <div class="social-links">
-
-        <a
-          id="contactWhatsapp"
-          href="#"
-          target="_blank"
-          rel="noopener noreferrer"
-          hidden
-        >WhatsApp</a>
-
-        <a
-          id="contactFacebook"
-          href="#"
-          target="_blank"
-          rel="noopener noreferrer"
-          hidden
-        >Facebook</a>
-
-        <a
-          id="contactTelegram"
-          href="#"
-          target="_blank"
-          rel="noopener noreferrer"
-          hidden
-        >Telegram</a>
-
-        <a
-          id="contactTikTok"
-          href="#"
-          target="_blank"
-          rel="noopener noreferrer"
-          hidden
-        >TikTok</a>
-
-        <a
-          id="contactInstagram"
-          href="#"
-          target="_blank"
-          rel="noopener noreferrer"
-          hidden
-        >Instagram</a>
-
-        <a
-          id="contactYoutube"
-          href="#"
-          target="_blank"
-          rel="noopener noreferrer"
-          hidden
-        >YouTube</a>
-
-        <a
-          id="contactEmail"
-          href="#"
-          hidden
-        >Email</a>
-
+        <p id="contactStatus">سيتم عرض روابط التواصل الرسمية هنا.</p>
       </div>
-
-      <p id="contactStatus" class="contact-status">
-        جاري تحميل بيانات التواصل...
-      </p>
-
     </section>
-
   </main>
 
-  <!-- Footer -->
   <footer class="footer">
-
     <div class="container">
-
-      <a href="#home" class="logo">
-        ENG<span>._.</span>DOCTOR
-      </a>
-
-      <p>
-        © 2026 ENG._.DOCTOR - جميع الحقوق محفوظة
-      </p>
-
+      <p>© <span id="currentYear"></span> ENG._.DOCTOR</p>
+      <small>Abdulrahman Ali El-Sayed</small>
     </div>
-
   </footer>
 
-  <!-- Main JavaScript -->
   <script type="module" src="script.js"></script>
-
 </body>
 </html>
