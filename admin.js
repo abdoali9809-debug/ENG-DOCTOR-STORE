@@ -18,6 +18,8 @@ import {
   addDoc,
   deleteDoc,
   doc,
+  getDoc,
+  setDoc,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
@@ -32,45 +34,57 @@ const firebaseConfig = {
   measurementId: "G-LXZ12M6WF0"
 };
 
-// Admin Account
 const ADMIN_EMAIL = "abdulrahman.ali982009@gmail.com";
 
-// Initialize Firebase
+// Initialize
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
-const provider = new GoogleAuthProvider();
 
-// HTML Elements
+const provider = new GoogleAuthProvider();
+provider.setCustomParameters({ prompt: "select_account" });
+
+// Elements
 const $ = id => document.getElementById(id);
 
 const loginButton = $("adminLogin");
 const logoutButton = $("adminLogout");
 const adminContent = $("adminContent");
 const loginMessage = $("loginMessage");
+
 const appForm = $("appForm");
 const appMessage = $("appMessage");
-const adminAppsList = $("adminAppsList");
+const appsList = $("adminAppsList");
 const refreshButton = $("refreshApps");
+
+const contactForm = $("contactForm");
+const contactMessage = $("contactMessage");
 
 let currentUser = null;
 
-// Initial UI
-if (adminContent) adminContent.hidden = true;
-if (logoutButton) logoutButton.hidden = true;
+function message(element, text) {
+  if (element) element.textContent = text;
+}
 
-// Messages
-function showMessage(element, message) {
-  if (element) element.textContent = message;
+function showError(error) {
+  console.error("ENG DOCTOR ERROR:", error);
+  return error.message || "حدث خطأ غير معروف.";
 }
 
 // Login
 async function login() {
+  if (loginButton) loginButton.disabled = true;
+
+  message(loginMessage, "جاري تسجيل الدخول...");
+
   try {
     await signInWithPopup(auth, provider);
   } catch (error) {
-    console.error(error);
-    alert("تعذر تسجيل الدخول: " + error.message);
+    message(loginMessage, "فشل تسجيل الدخول: " + showError(error));
+  } finally {
+    if (loginButton && !currentUser) {
+      loginButton.disabled = false;
+    }
   }
 }
 
@@ -78,25 +92,25 @@ async function login() {
 async function logout() {
   try {
     await signOut(auth);
+    message(loginMessage, "تم تسجيل الخروج.");
   } catch (error) {
-    console.error(error);
-    alert("تعذر تسجيل الخروج: " + error.message);
+    message(loginMessage, "فشل تسجيل الخروج: " + showError(error));
   }
 }
 
 // Load Apps
 async function loadApps() {
-  if (!adminAppsList) return;
+  if (!currentUser || !appsList) return;
 
-  adminAppsList.textContent = "جاري تحميل التطبيقات...";
+  appsList.textContent = "جاري تحميل التطبيقات...";
 
   try {
     const snapshot = await getDocs(collection(db, "apps"));
 
-    adminAppsList.replaceChildren();
+    appsList.replaceChildren();
 
     if (snapshot.empty) {
-      adminAppsList.textContent = "لا توجد تطبيقات حتى الآن.";
+      appsList.textContent = "لا توجد تطبيقات حتى الآن.";
       return;
     }
 
@@ -115,88 +129,146 @@ async function loadApps() {
       const status = document.createElement("p");
       status.textContent = "الحالة: " + (data.status || "-");
 
-      const deleteButton = document.createElement("button");
-      deleteButton.className = "admin-submit";
-      deleteButton.textContent = "حذف التطبيق";
+      const removeButton = document.createElement("button");
+      removeButton.type = "button";
+      removeButton.className = "admin-submit";
+      removeButton.textContent = "حذف التطبيق";
 
-      deleteButton.addEventListener("click", async () => {
+      removeButton.addEventListener("click", async () => {
         if (!currentUser) return;
-
         if (!confirm("هل تريد حذف هذا التطبيق؟")) return;
+
+        removeButton.disabled = true;
 
         try {
           await deleteDoc(doc(db, "apps", item.id));
+          message(appMessage, "تم حذف التطبيق.");
           await loadApps();
         } catch (error) {
-          alert("تعذر الحذف: " + error.message);
+          alert("تعذر الحذف: " + showError(error));
+          removeButton.disabled = false;
         }
       });
 
-      card.append(name, version, status, deleteButton);
-      adminAppsList.appendChild(card);
+      card.append(name, version, status, removeButton);
+      appsList.appendChild(card);
     });
 
   } catch (error) {
-    console.error(error);
-    adminAppsList.textContent =
-      "تعذر تحميل التطبيقات: " + error.message;
+    appsList.textContent = "تعذر تحميل التطبيقات: " + showError(error);
   }
 }
 
-// Add New App
+// Add App
 appForm?.addEventListener("submit", async event => {
   event.preventDefault();
 
   if (!currentUser) {
-    showMessage(appMessage, "سجل الدخول أولاً.");
+    message(appMessage, "يجب تسجيل الدخول أولاً.");
     return;
   }
 
-  const name = $("appName")?.value.trim();
-  const description = $("appDescription")?.value.trim();
-  const category = $("appCategory")?.value;
-  const version = $("appVersion")?.value.trim();
-  const iconUrl = $("appIconUrl")?.value.trim();
-  const downloadUrl = $("appDownloadUrl")?.value.trim();
-  const keywords = $("appKeywords")?.value.trim();
-  const status = $("appStatus")?.value;
+  const data = {
+    name: $("appName").value.trim(),
+    description: $("appDescription").value.trim(),
+    category: $("appCategory").value,
+    version: $("appVersion").value.trim(),
+    iconUrl: $("appIconUrl").value.trim(),
+    downloadUrl: $("appDownloadUrl").value.trim(),
+    keywords: $("appKeywords").value.trim(),
+    status: $("appStatus").value,
+    createdAt: serverTimestamp()
+  };
 
-  if (!name || !description || !version || !iconUrl || !downloadUrl) {
-    showMessage(appMessage, "من فضلك أكمل البيانات المطلوبة.");
+  if (
+    !data.name ||
+    !data.description ||
+    !data.version ||
+    !data.iconUrl ||
+    !data.downloadUrl
+  ) {
+    message(appMessage, "أكمل جميع البيانات المطلوبة.");
     return;
   }
 
   const button = appForm.querySelector('button[type="submit"]');
+  button.disabled = true;
+
+  message(appMessage, "جاري إضافة التطبيق...");
 
   try {
-    if (button) button.disabled = true;
-
-    showMessage(appMessage, "جاري حفظ التطبيق...");
-
-    await addDoc(collection(db, "apps"), {
-      name,
-      description,
-      category,
-      version,
-      iconUrl,
-      downloadUrl,
-      keywords,
-      status,
-      createdAt: serverTimestamp()
-    });
+    await addDoc(collection(db, "apps"), data);
 
     appForm.reset();
-
-    showMessage(appMessage, "تم حفظ التطبيق بنجاح.");
+    message(appMessage, "تمت إضافة التطبيق بنجاح.");
 
     await loadApps();
 
   } catch (error) {
-    console.error(error);
-    showMessage(appMessage, "فشل الحفظ: " + error.message);
-
+    message(appMessage, "فشل إضافة التطبيق: " + showError(error));
   } finally {
-    if (button) button.disabled = false;
+    button.disabled = false;
+  }
+});
+
+// Load Contact Information
+async function loadContact() {
+  if (!currentUser || !contactForm) return;
+
+  try {
+    const snapshot = await getDoc(doc(db, "settings", "contact"));
+
+    if (!snapshot.exists()) return;
+
+    const data = snapshot.data();
+
+    $("contactWhatsapp").value = data.whatsapp || "";
+    $("contactFacebook").value = data.facebook || "";
+    $("contactInstagram").value = data.instagram || "";
+    $("contactTelegram").value = data.telegram || "";
+    $("contactYoutube").value = data.youtube || "";
+    $("contactEmail").value = data.email || "";
+
+    message(contactMessage, "تم تحميل بيانات التواصل.");
+
+  } catch (error) {
+    message(contactMessage, "تعذر تحميل بيانات التواصل: " + showError(error));
+  }
+}
+
+// Save Contact Information
+contactForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  if (!currentUser) {
+    message(contactMessage, "يجب تسجيل الدخول أولاً.");
+    return;
+  }
+
+  const button = contactForm.querySelector('button[type="submit"]');
+  button.disabled = true;
+
+  const data = {
+    whatsapp: $("contactWhatsapp").value.trim(),
+    facebook: $("contactFacebook").value.trim(),
+    instagram: $("contactInstagram").value.trim(),
+    telegram: $("contactTelegram").value.trim(),
+    youtube: $("contactYoutube").value.trim(),
+    email: $("contactEmail").value.trim(),
+    updatedAt: serverTimestamp()
+  };
+
+  message(contactMessage, "جاري حفظ بيانات التواصل...");
+
+  try {
+    await setDoc(doc(db, "settings", "contact"), data, { merge: true });
+
+    message(contactMessage, "تم حفظ بيانات التواصل بنجاح.");
+
+  } catch (error) {
+    message(contactMessage, "فشل الحفظ: " + showError(error));
+  } finally {
+    button.disabled = false;
   }
 });
 
@@ -214,62 +286,44 @@ async function initializeAuth() {
       currentUser = null;
 
       if (!user) {
-        if (adminContent) adminContent.hidden = true;
-        if (loginButton) loginButton.hidden = false;
-        if (logoutButton) logoutButton.hidden = true;
+        adminContent.hidden = true;
+        loginButton.hidden = false;
+        loginButton.disabled = false;
+        logoutButton.hidden = true;
 
-        showMessage(
-          loginMessage,
-          "سجل الدخول بحساب المدير للمتابعة."
-        );
-
+        message(loginMessage, "سجل الدخول بحساب المدير للمتابعة.");
         return;
       }
 
       if (
-        user.email !== ADMIN_EMAIL ||
+        user.email?.toLowerCase() !== ADMIN_EMAIL.toLowerCase() ||
         !user.emailVerified
       ) {
-        await logout();
-
-        alert("هذا الحساب غير مصرح له بدخول لوحة التحكم.");
-
+        message(loginMessage, "هذا الحساب غير مصرح له.");
+        await signOut(auth);
         return;
       }
 
       currentUser = user;
 
-      if (loginButton) loginButton.hidden = true;
-      if (logoutButton) logoutButton.hidden = false;
+      loginButton.hidden = true;
+      logoutButton.hidden = false;
+      adminContent.hidden = false;
 
-      try {
-        await loadApps();
+      message(loginMessage, "تم تسجيل الدخول بنجاح.");
 
-        if (adminContent) adminContent.hidden = false;
-
-        showMessage(
-          loginMessage,
-          "تم تسجيل الدخول بنجاح."
-        );
-
-      } catch (error) {
-        console.error(error);
-
-        showMessage(
-          loginMessage,
-          "حدث خطأ في الاتصال بقاعدة البيانات."
-        );
-      }
+      await Promise.all([
+        loadApps(),
+        loadContact()
+      ]);
     });
 
   } catch (error) {
-    console.error(error);
-
-    showMessage(
-      loginMessage,
-      "تعذر تشغيل نظام تسجيل الدخول: " + error.message
-    );
+    message(loginMessage, "خطأ في تشغيل Firebase: " + showError(error));
   }
 }
 
+message(loginMessage, "جاري تشغيل لوحة الإدارة...");
 initializeAuth();
+
+console.log("ENG._.DOCTOR ADMIN READY");
